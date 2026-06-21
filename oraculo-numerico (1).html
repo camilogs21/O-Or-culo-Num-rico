@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Oráculo Numérico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0F14;
+    --bg-soft: #0F151C;
+    --line: #1C2530;
+    --text: #E8ECEF;
+    --text-dim: #7C8A99;
+    --amber: #F5A623;
+    --amber-dim: #8A5E1B;
+    --green: #3DDC97;
+    --red: #E25C5C;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 900px 600px at 50% -10%, #14202b 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Fraunces', serif;
+    min-height: 100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 48px 20px 80px;
+  }
+
+  .eyebrow{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 10px;
+    opacity: 0.85;
+  }
+
+  h1{
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 600;
+    margin: 0 0 6px;
+    text-align:center;
+    letter-spacing: -0.01em;
+  }
+
+  .sub{
+    color: var(--text-dim);
+    font-style: italic;
+    font-size: 15px;
+    margin-bottom: 44px;
+    text-align:center;
+    max-width: 480px;
+  }
+
+  /* ---- ESFERA ---- */
+  .sphere-wrap{
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin-bottom: 36px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .sphere{
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #1c2733 0%, #0d1319 65%, #070a0d 100%);
+    border: 1px solid #233040;
+    box-shadow:
+      0 0 0 1px rgba(245,166,35,0.05),
+      0 0 60px -10px rgba(245,166,35,0.15),
+      inset 0 0 40px rgba(0,0,0,0.6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: box-shadow 0.6s ease, border-color 0.6s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sphere.active{
+    border-color: rgba(245,166,35,0.5);
+    box-shadow:
+      0 0 0 1px rgba(245,166,35,0.2),
+      0 0 90px -5px rgba(245,166,35,0.45),
+      inset 0 0 50px rgba(245,166,35,0.08);
+  }
+
+  .sphere.revealed{
+    border-color: rgba(61,220,151,0.55);
+    box-shadow:
+      0 0 0 1px rgba(61,220,151,0.25),
+      0 0 100px -5px rgba(61,220,151,0.5),
+      inset 0 0 50px rgba(61,220,151,0.1);
+  }
+
+  .sphere-ring{
+    position:absolute;
+    inset: -18px;
+    border-radius:50%;
+    border: 1px solid rgba(245,166,35,0.15);
+    animation: spin 18s linear infinite;
+  }
+  .sphere-ring.r2{
+    inset: -32px;
+    border-color: rgba(245,166,35,0.07);
+    animation-duration: 28s;
+    animation-direction: reverse;
+  }
+
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .sphere-content{
+    font-family: 'JetBrains Mono', monospace;
+    text-align:center;
+    z-index:2;
+  }
+
+  .sphere-label{
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .sphere-number{
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--text);
+    line-height:1;
+    transition: color 0.4s ease;
+  }
+  .sphere.revealed .sphere-number{ color: var(--green); }
+
+  .sphere-pulse{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background: radial-gradient(circle, rgba(61,220,151,0.5) 0%, transparent 70%);
+    opacity:0;
+  }
+  .sphere-pulse.fire{
+    animation: pulse 0.9s ease-out;
+  }
+  @keyframes pulse{
+    0%{ opacity: 0.9; transform: scale(0.3); }
+    100%{ opacity: 0; transform: scale(1.8); }
+  }
+
+  /* ---- TERMINAL DE PASSOS ---- */
+  .terminal{
+    width: 100%;
+    max-width: 420px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 22px 26px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .terminal-head{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    margin-bottom: 18px;
+  }
+
+  .terminal-title{
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .step-count{
+    font-size: 11px;
+    color: var(--amber);
+  }
+
+  .field{
+    margin-bottom: 16px;
+  }
+
+  .field label{
+    display:block;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .field .hint{
+    color: var(--text-dim);
+    font-size: 11px;
+    display:block;
+    margin-top: 4px;
+  }
+
+  input[type=number]{
+    width: 100%;
+    background: #050709;
+    border: 1px solid var(--line);
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type=number]:focus{
+    border-color: var(--amber);
+  }
+  input[type=number]:disabled{
+    color: var(--text-dim);
+    border-color: var(--line);
+    opacity: 0.5;
+  }
+
+  .running-value{
+    font-size: 12px;
+    color: var(--green);
+    margin-top: 6px;
+    min-height: 16px;
+  }
+
+  button{
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 13px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  button:active{ transform: scale(0.98); }
+  button:disabled{
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .btn-primary{
+    background: var(--amber);
+    color: #1a1206;
+  }
+  .btn-primary:hover:not(:disabled){ opacity: 0.9; }
+
+  .btn-ghost{
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    margin-top: 10px;
+  }
+  .btn-ghost:hover{
+    border-color: var(--amber-dim);
+    color: var(--amber);
+  }
+
+  /* ---- REVELAÇÃO ---- */
+  .reveal-box{
+    width: 100%;
+    max-width: 420px;
+    margin-top: 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.5s ease, opacity 0.4s ease;
+  }
+  .reveal-box.open{
+    max-height: 600px;
+    opacity: 1;
+  }
+
+  .reveal-header{
+    background: var(--bg-soft);
+    padding: 14px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--green);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .reveal-body{
+    padding: 20px;
+    background: #070a0d;
+  }
+
+  table.algebra{
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  table.algebra td{
+    padding: 7px 4px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-dim);
+  }
+  table.algebra td:first-child{
+    color: var(--text);
+  }
+  table.algebra td:last-child{
+    text-align: right;
+    color: var(--amber);
+    font-weight: 700;
+  }
+  table.algebra tr:last-child td{
+    border-bottom: none;
+    color: var(--green);
+    font-weight: 700;
+    padding-top: 12px;
+  }
+
+  .explain{
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+  }
+
+  footer{
+    margin-top: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    text-align:center;
+    max-width: 420px;
+    display:flex;
+    flex-direction:column;
+    gap: 14px;
+  }
+
+  footer .challenge{
+    font-size: 12px;
+    color: var(--amber);
+    line-height: 1.7;
+    border: 1px dashed var(--amber-dim);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: rgba(245,166,35,0.04);
+  }
+
+  footer .signature{
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+  }
+  footer .signature strong{
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .sphere-ring{ animation: none; }
+    .sphere-pulse.fire{ animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">// sessão de leitura mental</div>
+  <h1>O Oráculo Numérico</h1>
+  <p class="sub">Pense em um número. Siga os passos. O oráculo já sabe onde você vai parar.</p>
+
+  <div class="sphere-wrap">
+    <div class="sphere-ring"></div>
+    <div class="sphere-ring r2"></div>
+    <div class="sphere" id="sphere">
+      <div class="sphere-pulse" id="pulse"></div>
+      <div class="sphere-content">
+        <div class="sphere-label" id="sphereLabel">aguardando</div>
+        <div class="sphere-number" id="sphereNumber">?</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-head">
+      <span class="terminal-title">ritual em 5 passos</span>
+      <span class="step-count" id="stepCount">passo 1 / 5</span>
+    </div>
+
+    <div class="field">
+      <label for="step1">1. Pense em um número de 1 a 10 e digite aqui:</label>
+      <input type="number" id="step1" min="1" max="10" placeholder="ex: 7">
+    </div>
+
+    <div class="field">
+      <label>2. Multiplique esse número por 2.</label>
+      <input type="number" id="step2" disabled>
+      <span class="running-value" id="rv2"></span>
+    </div>
+
+    <div class="field">
+      <label>3. Some 10 ao resultado.</label>
+      <input type="number" id="step3" disabled>
+      <span class="running-value" id="rv3"></span>
+    </div>
+
+    <div class="field">
+      <label>4. Divida o resultado por 2.</label>
+      <input type="number" id="step4" disabled>
+      <span class="running-value" id="rv4"></span>
+    </div>
+
+    <div class="field">
+      <label>5. Agora subtraia o número original que você pensou.</label>
+      <input type="number" id="step5" disabled>
+      <span class="running-value" id="rv5"></span>
+    </div>
+
+    <button class="btn-primary" id="readBtn" disabled>O oráculo vai ler sua mente</button>
+    <button class="btn-ghost" id="resetBtn">Recomeçar</button>
+  </div>
+
+  <footer>
+    <span class="challenge">⚠ desafio: por que dá sempre o mesmo número, não importa o que você pensou?<br>tente provar com álgebra antes de perguntar para o professor.</span>
+    <span class="signature">criado pelo Professor <strong>Camilo Silva</strong> — Téc. em Informática</span>
+  </footer>
+
+<script>
+  const sphere = document.getElementById('sphere');
+  const sphereNumber = document.getElementById('sphereNumber');
+  const sphereLabel = document.getElementById('sphereLabel');
+  const pulse = document.getElementById('pulse');
+  const stepCount = document.getElementById('stepCount');
+  const readBtn = document.getElementById('readBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const s1 = document.getElementById('step1');
+  const s2 = document.getElementById('step2');
+  const s3 = document.getElementById('step3');
+  const s4 = document.getElementById('step4');
+  const s5 = document.getElementById('step5');
+
+  const rv2 = document.getElementById('rv2');
+  const rv3 = document.getElementById('rv3');
+  const rv4 = document.getElementById('rv4');
+  const rv5 = document.getElementById('rv5');
+
+  let x = null;
+
+  function setSphere(text, label){
+    sphereNumber.textContent = text;
+    sphereLabel.textContent = label;
+  }
+
+  function updateStepCount(n){
+    stepCount.textContent = `passo ${n} / 5`;
+  }
+
+  s1.addEventListener('input', () => {
+    const val = parseFloat(s1.value);
+    if(s1.value === '' || isNaN(val)){
+      x = null;
+      s2.disabled = true;
+      s2.value = '';
+      sphere.classList.remove('active');
+      setSphere('?', 'aguardando');
+      updateStepCount(1);
+      return;
+    }
+    x = val;
+    s2.disabled = false;
+    s2.placeholder = `${x} × 2 = ?`;
+    sphere.classList.add('active');
+    setSphere('•••', 'número capturado');
+    updateStepCount(2);
+  });
+
+  s2.addEventListener('input', () => {
+    const val = parseFloat(s2.value);
+    const expected = x * 2;
+    if(s2.value === '' || isNaN(val)){
+      rv2.textContent = '';
+      s3.disabled = true;
+      s3.value = '';
+      return;
+    }
+    if(val === expected){
+      rv2.textContent = '✓ correto';
+      rv2.style.color = 'var(--green)';
+      s3.disabled = false;
+      s3.placeholder = `${expected} + 10 = ?`;
+      updateStepCount(3);
+    } else {
+      rv2.textContent = `dica: ${x} × 2`;
+      rv2.style.color = 'var(--red)';
+      s3.disabled = true;
+    }
+  });
+
+  s3.addEventListener('input', () => {
+    const val = parseFloat(s3.value);
+    const expected = (x * 2) + 10;
+    if(s3.value === '' || isNaN(val)){
+      rv3.textContent = '';
+      s4.disabled = true;
+      s4.value = '';
+      return;
+    }
+    if(val === expected){
+      rv3.textContent = '✓ correto';
+      rv3.style.color = 'var(--green)';
+      s4.disabled = false;
+      s4.placeholder = `${expected} ÷ 2 = ?`;
+      updateStepCount(4);
+    } else {
+      rv3.textContent = `dica: ${x*2} + 10`;
+      rv3.style.color = 'var(--red)';
+      s4.disabled = true;
+    }
+  });
+
+  s4.addEventListener('input', () => {
+    const val = parseFloat(s4.value);
+    const expected = ((x * 2) + 10) / 2;
+    if(s4.value === '' || isNaN(val)){
+      rv4.textContent = '';
+      s5.disabled = true;
+      s5.value = '';
+      readBtn.disabled = true;
+      return;
+    }
+    if(Math.abs(val - expected) < 1e-9){
+      rv4.textContent = '✓ correto';
+      rv4.style.color = 'var(--green)';
+      s5.disabled = false;
+      s5.placeholder = `${expected} − ${x} = ?`;
+      sphere.classList.add('active');
+      setSphere('•••', 'quase lá...');
+      updateStepCount(5);
+    } else {
+      rv4.textContent = `dica: (${x*2} + 10) ÷ 2`;
+      rv4.style.color = 'var(--red)';
+      s5.disabled = true;
+      readBtn.disabled = true;
+    }
+  });
+
+  s5.addEventListener('input', () => {
+    const val = parseFloat(s5.value);
+    const expected = ((x * 2) + 10) / 2 - x;
+    if(s5.value === '' || isNaN(val)){
+      rv5.textContent = '';
+      readBtn.disabled = true;
+      return;
+    }
+    if(Math.abs(val - expected) < 1e-9){
+      rv5.textContent = '✓ pronto. feche os olhos.';
+      rv5.style.color = 'var(--green)';
+      readBtn.disabled = false;
+    } else {
+      rv5.textContent = `dica: ${((x*2)+10)/2} − ${x}`;
+      rv5.style.color = 'var(--red)';
+      readBtn.disabled = true;
+    }
+  });
+
+  readBtn.addEventListener('click', () => {
+    pulse.classList.add('fire');
+    setTimeout(() => {
+      sphere.classList.remove('active');
+      sphere.classList.add('revealed');
+      setSphere('5', 'o oráculo viu');
+      pulse.classList.remove('fire');
+    }, 450);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    x = null;
+    [s1,s2,s3,s4,s5].forEach(el => { el.value = ''; el.disabled = true; el.placeholder = ''; });
+    s1.disabled = false;
+    [rv2,rv3,rv4,rv5].forEach(el => el.textContent = '');
+    sphere.classList.remove('active','revealed');
+    setSphere('?', 'aguardando');
+    updateStepCount(1);
+    readBtn.disabled = true;
+    s1.focus();
+  });
+</script>
+
+</body>
+</html>
